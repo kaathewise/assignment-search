@@ -9,7 +9,7 @@ services:
     image: caddy:2-alpine
     restart: unless-stopped
     environment:
-      - SITE_ADDRESS=${SITE_ADDRESS:-89-167-72-147.sslip.io}
+      - SITE_ADDRESS=${SITE_ADDRESS}
     ports:
       - "80:80"
       - "443:443"
