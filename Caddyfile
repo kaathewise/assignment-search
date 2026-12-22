@@ -1,0 +1,6 @@
+{$SITE_ADDRESS:localhost} {
+    basic_auth {
+        reviewer $2a$14$LVR3lIfqQosCMe22vBnXW.gC/pJSEwns40hQI/4WaQ/82GiBsRRGG
+    }
+    reverse_proxy api:8000
+}

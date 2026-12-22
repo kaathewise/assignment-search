@@ -1,0 +1,79 @@
+import os
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException, Query, Request, status
+
+from app import ml
+from app.db import Database
+from app.models import (
+    Client,
+    ClientCreate,
+    ClientSearchResult,
+    Document,
+    DocumentCreate,
+    DocumentSearchResult,
+    SearchResult,
+)
+
+
+def create_app(db_path: str | None = None) -> FastAPI:
+    """Build the FastAPI app. Uses db_path, falling back to DATABASE_PATH or 'assignment.db'."""
+    path = db_path or os.getenv("DATABASE_PATH", "assignment.db")
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        ml.preload()
+        app.state.db = Database(path, embedding_dim=ml.EMBEDDING_DIM)
+        try:
+            yield
+        finally:
+            app.state.db.close()
+
+    app = FastAPI(title="Assignment Search API", version="1.0.0", lifespan=lifespan)
+
+    @app.post("/clients", response_model=Client, status_code=status.HTTP_201_CREATED)
+    def create_client(payload: ClientCreate, request: Request) -> Client:
+        """Create a new client."""
+        return request.app.state.db.create_client(payload)
+
+    @app.post(
+        "/clients/{id}/documents",
+        response_model=Document,
+        status_code=status.HTTP_201_CREATED,
+    )
+    def create_document(id: str, payload: DocumentCreate, request: Request) -> Document:
+        """Upload a document for a client, generating its embedding and summary. Returns 404 if the client does not exist."""
+        db: Database = request.app.state.db
+        if not db.client_exists(id):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
+        embedding = ml.embed(f"{payload.title}\n{payload.content}")
+        summary = ml.summarize(payload.content)
+        return db.create_document(id, payload, summary=summary, embedding=embedding)
+
+    @app.get("/search", response_model=list[SearchResult])
+    def search(
+        request: Request,
+        q: str = Query(..., min_length=1, description="Search query for clients and documents"),
+    ) -> list[SearchResult]:
+        """Search clients (lexical, scored 0.85–1.0) and documents (semantic cosine similarity), returning up to 20 of each sorted by score."""
+        query = q.strip()
+        if not query:
+            return []
+
+        db: Database = request.app.state.db
+        client_hits = [
+            ClientSearchResult(score=score, client=client)
+            for score, client in db.search_clients(query, limit=20)
+        ]
+        doc_hits = [
+            DocumentSearchResult(score=score, document=doc)
+            for score, doc in db.search_documents(ml.embed(query), limit=20)
+        ]
+        results: list[SearchResult] = [*client_hits, *doc_hits]
+        results.sort(key=lambda r: r.score, reverse=True)
+        return results
+
+    return app
+
+
+app = create_app()
