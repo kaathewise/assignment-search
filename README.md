@@ -4,7 +4,7 @@ Search API across wealth-management **clients** and **documents**, built with Fa
 
 ## Key Design Choices
 
-- **Added non-functional requirement**: Make the storage persistent across process restarts and avoid loading all documents in memory at once.
+- **Added non-functional requirement**: Make the storage persistent across process restarts and avoid loading all documents in memory at once. Everything else is motivated, first, by simplicity of code and then by footprint size.
 - **Storage & Vector Search**: Ordinary SQLite tables (`clients`, `documents`) with a `BLOB` `embedding` column indexed via `sqlite-vector` (`FLOAT32`, 384-dim, cosine distance).
 - **Bounded Loading**: Document search runs `vector_full_scan` inside SQLite with a `limit` of 20, and client search scores and limits results directly in SQL (`LIMIT 20`).
 - **Client Matching & Ranking**: Case-insensitive full-string matching in SQL across `first_name`, `last_name`, `email`, and `description`. Lexical client matches are scored in `0.85–1.0`, intentionally ranking above fuzzy semantic document matches (cosine similarity typically `0.2–0.7`).

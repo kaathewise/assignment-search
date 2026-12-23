@@ -11,7 +11,7 @@ DOC_MIN_SCORE = 0.2
 
 
 class Database:
-    def __init__(self, path: str = "assignment.db", embedding_dim: int = 384):
+    def __init__(self, path: str, embedding_dim: int):
         """Open SQLite with sqlite-vector and initialize schema. Requires SQLite load_extension support."""
         self._lock = threading.Lock()
         self._embedding_dim = embedding_dim
