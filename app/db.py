@@ -51,7 +51,7 @@ class Database:
         )
         self.conn.execute(
             "SELECT vector_init('documents', 'embedding', ?)",
-            (f"type=FLOAT32,dimension={self._embedding_dim},distance=DOT",),
+            (f"type=FLOAT32,dimension={self._embedding_dim},distance=COSINE",),
         )
         self.conn.commit()
 
