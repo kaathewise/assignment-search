@@ -1,8 +1,10 @@
 import os
 import sqlite3
 from contextlib import asynccontextmanager
+from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Query, Request, status
+from pydantic import StringConstraints
 
 from app import ml
 from app.db import Database
@@ -67,21 +69,21 @@ def create_app(db_path: str | None = None) -> FastAPI:
     @app.get("/search", response_model=list[SearchResult])
     def search(
         request: Request,
-        q: str = Query(..., min_length=1, description="Search query for clients and documents"),
+        q: Annotated[
+            str,
+            StringConstraints(strip_whitespace=True, min_length=1),
+            Query(description="Search query for clients and documents"),
+        ],
     ) -> list[SearchResult]:
         """Search clients (lexical, scored 0.85–1.0) and documents (semantic cosine similarity), returning up to 20 of each sorted by score."""
-        query = q.strip()
-        if not query:
-            return []
-
         db: Database = request.app.state.db
         client_hits = [
             ClientSearchResult(score=score, client=client)
-            for score, client in db.search_clients(query, limit=20)
+            for score, client in db.search_clients(q, limit=20)
         ]
         doc_hits = [
             DocumentSearchResult(score=score, document=doc)
-            for score, doc in db.search_documents(ml.embed(query), limit=20)
+            for score, doc in db.search_documents(ml.embed(q), limit=20)
         ]
         results: list[SearchResult] = [*client_hits, *doc_hits]
         results.sort(key=lambda r: r.score, reverse=True)

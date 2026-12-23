@@ -197,10 +197,6 @@ def test_search_empty_database(client: TestClient):
     assert client.get("/search", params={"q": "anything"}).json() == []
 
 
-def test_search_whitespace_query(client: TestClient):
-    assert client.get("/search", params={"q": "   "}).json() == []
-
-
-@pytest.mark.parametrize("params", [{"q": ""}, {}])
+@pytest.mark.parametrize("params", [{"q": ""}, {"q": "   "}, {}])
 def test_search_invalid_query_param(client: TestClient, params: dict):
     assert client.get("/search", params=params).status_code == 422
