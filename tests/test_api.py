@@ -66,8 +66,36 @@ def test_create_document(client: TestClient):
     doc = res.json()
     assert doc["client_id"] == c["id"]
     assert doc["created_at"]
-    assert doc["summary"]
-    assert len(doc["summary"]) < len(long_content)
+    assert "summary" not in doc
+
+
+def test_get_document_summary(client: TestClient):
+    c = client.post(
+        "/clients",
+        json={"first_name": "Jane", "last_name": "Smith", "email": "jane@example.com"},
+    ).json()
+
+    long_content = """
+        This electricity and gas utility bill is issued by Thames Power Ltd for
+        123 Main Street, London, confirming residential service for Jane Smith
+        for the billing period of October 2025 with a total amount due of 142.50 GBP.
+    """
+    doc = client.post(
+        f"/clients/{c['id']}/documents",
+        json={"title": "Monthly Utility Bill", "content": long_content},
+    ).json()
+
+    res = client.get(f"/documents/{doc['id']}/summary")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["document_id"] == doc["id"]
+    assert body["summary"]
+    assert len(body["summary"]) < len(long_content)
+
+
+def test_get_document_summary_missing_document(client: TestClient):
+    res = client.get("/documents/nonexistent/summary")
+    assert res.status_code == 404
 
 
 def test_search_clients_by_email_name_and_description(client: TestClient):
@@ -153,7 +181,6 @@ def test_search_documents_limit(client: TestClient):
         db.create_document(
             c["id"],
             DocumentCreate(title=f"Bill {i}", content="Utility bill for residential address"),
-            summary="Utility bill summary",
             embedding=emb,
         )
 

@@ -39,9 +39,22 @@ def test_create_document_requires_existing_client(db: Database):
         db.create_document(
             "nonexistent",
             DocumentCreate(title="Doc", content="Body"),
-            summary="Body",
             embedding=_vec(1.0, 0.0, 0.0, 0.0),
         )
+
+
+def test_get_document(db: Database):
+    assert db.get_document("missing") is None
+
+    client = db.create_client(
+        ClientCreate(first_name="Jane", last_name="Doe", email="jane@example.com")
+    )
+    created = db.create_document(
+        client.id,
+        DocumentCreate(title="Doc", content="Body"),
+        embedding=_vec(1.0, 0.0, 0.0, 0.0),
+    )
+    assert db.get_document(created.id) == created
 
 
 def test_search_clients_scoring_and_order(db: Database):
@@ -89,19 +102,16 @@ def test_search_documents_similarity_and_min_score(db: Database):
     exact_doc = db.create_document(
         client.id,
         DocumentCreate(title="Exact", content="Exact match"),
-        summary="Exact",
         embedding=_vec(1.0, 0.0, 0.0, 0.0),
     )
     db.create_document(
         client.id,
         DocumentCreate(title="Orthogonal", content="Unrelated"),
-        summary="Unrelated",
         embedding=_vec(0.0, 1.0, 0.0, 0.0),
     )
     db.create_document(
         client.id,
         DocumentCreate(title="Opposite", content="Opposite"),
-        summary="Opposite",
         embedding=_vec(-1.0, 0.0, 0.0, 0.0),
     )
 
@@ -118,7 +128,6 @@ def test_search_documents_limit(db: Database):
         db.create_document(
             client.id,
             DocumentCreate(title=f"Doc {i}", content="Content"),
-            summary="Content",
             embedding=emb,
         )
 

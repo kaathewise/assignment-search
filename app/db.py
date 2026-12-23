@@ -44,7 +44,6 @@ class Database:
                 client_id TEXT NOT NULL REFERENCES clients(id),
                 title TEXT NOT NULL,
                 content TEXT NOT NULL,
-                summary TEXT NOT NULL,
                 created_at TEXT NOT NULL,
                 embedding BLOB NOT NULL
             );
@@ -91,7 +90,6 @@ class Database:
         self,
         client_id: str,
         data: DocumentCreate,
-        summary: str,
         embedding: bytes,
     ) -> Document:
         """Insert and return a client document. Raises sqlite3.IntegrityError if client_id does not exist."""
@@ -100,27 +98,40 @@ class Database:
             client_id=client_id,
             title=data.title,
             content=data.content,
-            summary=summary,
             created_at=datetime.now(timezone.utc),
         )
         with self._lock:
             self.conn.execute(
                 """
-                INSERT INTO documents (id, client_id, title, content, summary, created_at, embedding)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO documents (id, client_id, title, content, created_at, embedding)
+                VALUES (?, ?, ?, ?, ?, ?)
                 """,
                 (
                     doc.id,
                     doc.client_id,
                     doc.title,
                     doc.content,
-                    doc.summary,
                     doc.created_at.isoformat(),
                     embedding,
                 ),
             )
             self.conn.commit()
         return doc
+
+    def get_document(self, document_id: str) -> Document | None:
+        """Return a document by id, or None if it does not exist."""
+        with self._lock:
+            row = self.conn.execute(
+                """
+                SELECT id, client_id, title, content, created_at
+                FROM documents
+                WHERE id = ?
+                """,
+                (document_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        return Document.model_validate(dict(row))
 
     def search_clients(self, query: str, limit: int = 20) -> list[tuple[float, Client]]:
         """Return up to limit (score, client) matches via case-insensitive full-string SQL search (no tokenization)."""
@@ -163,7 +174,7 @@ class Database:
         with self._lock:
             rows = self.conn.execute(
                 """
-                SELECT d.id, d.client_id, d.title, d.content, d.summary, d.created_at,
+                SELECT d.id, d.client_id, d.title, d.content, d.created_at,
                        ROUND(1.0 - v.distance, 4) AS score
                 FROM vector_full_scan('documents', 'embedding', :embedding, :limit) AS v
                 JOIN documents AS d ON d.rowid = v.rowid

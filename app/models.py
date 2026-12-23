@@ -24,8 +24,12 @@ class DocumentCreate(BaseModel):
 class Document(DocumentCreate):
     id: str
     client_id: str
-    summary: str
     created_at: datetime
+
+
+class DocumentSummary(BaseModel):
+    document_id: str
+    summary: str
 
 
 class ClientSearchResult(BaseModel):

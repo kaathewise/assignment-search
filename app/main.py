@@ -12,6 +12,7 @@ from app.models import (
     Document,
     DocumentCreate,
     DocumentSearchResult,
+    DocumentSummary,
     SearchResult,
 )
 
@@ -42,13 +43,20 @@ def create_app(db_path: str | None = None) -> FastAPI:
         status_code=status.HTTP_201_CREATED,
     )
     def create_document(id: str, payload: DocumentCreate, request: Request) -> Document:
-        """Upload a document for a client, generating its embedding and summary. Returns 404 if the client does not exist."""
+        """Upload a document for a client, generating its embedding. Returns 404 if the client does not exist."""
         db: Database = request.app.state.db
         if not db.client_exists(id):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
         embedding = ml.embed(f"{payload.title}\n{payload.content}")
-        summary = ml.summarize(payload.content)
-        return db.create_document(id, payload, summary=summary, embedding=embedding)
+        return db.create_document(id, payload, embedding=embedding)
+
+    @app.get("/documents/{id}/summary", response_model=DocumentSummary)
+    def get_document_summary(id: str, request: Request) -> DocumentSummary:
+        """Generate and return a summary of the document's content on the fly. Returns 404 if the document does not exist."""
+        doc = request.app.state.db.get_document(id)
+        if doc is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Document not found")
+        return DocumentSummary(document_id=doc.id, summary=ml.summarize(doc.content))
 
     @app.get("/search", response_model=list[SearchResult])
     def search(

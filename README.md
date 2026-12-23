@@ -9,7 +9,7 @@ Search API across **clients** and **documents**, built with FastAPI, SQLite + [`
 - **Client Matching & Ranking**: Case-insensitive full-string matching in SQL across `first_name`, `last_name`, `email`, and `description`. Lexical client matches are scored in `0.85–1.0`, intentionally ranking above fuzzy semantic document matches (cosine similarity typically `0.2–0.7`). No hybrid/substring search for documents.
 - **ML Models (CPU-only)**:
   - `sentence-transformers/all-MiniLM-L6-v2` for semantic document embeddings.
-  - `t5-small` for automatic document `summary` generation on upload.
+  - `t5-small` for summarization
 
 ## Limitations
 
@@ -53,7 +53,8 @@ Interactive OpenAPI 3.1.0 / Swagger documentation is served at **`GET /docs`** (
 | Method | Path | Description |
 | :--- | :--- | :--- |
 | `POST` | `/clients` | Create a client (`201 Created`). |
-| `POST` | `/clients/{id}/documents` | Upload a document for a client, generate its embedding and `summary` (`201 Created`, `404` if client missing). |
+| `POST` | `/clients/{id}/documents` | Upload a document for a client and generate its embedding (`201 Created`, `404` if client missing). |
+| `GET` | `/documents/{id}/summary` | Generate and return a summary of the document's content on the fly (`200 OK`, `404` if document missing). |
 | `GET` | `/search?q=...` | Search clients (lexical) and documents (semantic), returning ranked results (`200 OK`). |
 
 ## Example Queries & Responses
@@ -102,7 +103,6 @@ Response (`201 Created`):
   "client_id": "b6d9f1a4-3c8e-4c9b-9b70-8a6b5f0c1d2e",
   "title": "Monthly Utility Bill",
   "content": "This electricity and gas utility bill is issued by Thames Power Ltd for 123 Main Street, London, confirming residential service for John Doe for October 2025 with a total amount due of 142.50 GBP.",
-  "summary": "this electricity and gas utility bill is issued by Thames Power Ltd for 123 Main Street, London. it confirms residential service for John Doe for October 2025.",
   "created_at": "2026-12-22T15:38:00+00:00"
 }
 ```
@@ -148,9 +148,22 @@ Response (`200 OK`):
       "client_id": "b6d9f1a4-3c8e-4c9b-9b70-8a6b5f0c1d2e",
       "title": "Monthly Utility Bill",
       "content": "This electricity and gas utility bill is issued by Thames Power Ltd for 123 Main Street, London, confirming residential service for John Doe for October 2025 with a total amount due of 142.50 GBP.",
-      "summary": "this electricity and gas utility bill is issued by Thames Power Ltd for 123 Main Street, London. it confirms residential service for John Doe for October 2025.",
       "created_at": "2026-12-22T15:38:00+00:00"
     }
   }
 ]
+```
+
+### 5. Summarize a Document
+
+```bash
+curl "http://localhost:8000/documents/4e1c2b3a-7f8d-4a5b-8c9d-1e2f3a4b5c6d/summary"
+```
+
+Response (`200 OK`):
+```json
+{
+  "document_id": "4e1c2b3a-7f8d-4a5b-8c9d-1e2f3a4b5c6d",
+  "summary": "this electricity and gas utility bill is issued by Thames Power Ltd for 123 Main Street, London. it confirms residential service for John Doe for October 2025."
+}
 ```
