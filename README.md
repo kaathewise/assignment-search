@@ -4,12 +4,13 @@ Search API across **clients** and **documents**, built with FastAPI, SQLite + [`
 
 ## Key Design Choices
 
+- **Quick summary of document content** optional goal is interpreted as "create an endpoint that returns quick summary of a particular document".
 - **Added non-functional requirement**: Make the storage persistent across process restarts and avoid loading all documents in memory at once. Everything else is motivated, first, by simplicity of code and then by footprint size.
 - **Storage & Vector Search**: Ordinary SQLite tables (`clients`, `documents`) with a `BLOB` `embedding` column indexed via `sqlite-vector` (`FLOAT32`, 384-dim, cosine distance).
 - **Client Matching & Ranking**: Case-insensitive full-string matching in SQL across `first_name`, `last_name`, `email`, and `description`. Lexical client matches are scored in `0.85–1.0`, intentionally ranking above fuzzy semantic document matches (cosine similarity typically `0.2–0.7`). No hybrid/substring search for documents.
 - **ML Models (CPU-only)**:
   - `sentence-transformers/all-MiniLM-L6-v2` for semantic document embeddings.
-  - `t5-small` for summarization
+  - `t5-small` for summarization.
 
 ## Limitations
 
