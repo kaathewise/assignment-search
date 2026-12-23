@@ -154,4 +154,4 @@ Response (`200 OK`):
   - `all-MiniLM-L6-v2` has a **256-token** input limit—longer documents are truncated when generating embeddings rather than chunked.
   - `t5-small` has a **512-token** context window and runs single-pass summarization without chunking, so very long documents may lose information or degrade in summary quality.
 - **Memory Requirements**: Preloading PyTorch (CPU), `all-MiniLM-L6-v2`, and `t5-small` at startup requires roughly **500MB of RAM** per process, with additional transient memory used during beam-search summarization. Running multiple Uvicorn workers multiplies this footprint.
-- **Search Scaling**: Document search uses `vector_full_scan` (linear scan over stored embeddings), so query latency grows linearly with document count.
+- **Search Scaling**: Document search uses `vector_full_scan` (linear scan over stored embeddings), so query latency grows linearly with document count. For larger corpus we can consider background `vector_quantize` and `vector_quantize_scan`, improving query latency, but sacrificing freshness (newly insrted documents won't be immediately searchable).
