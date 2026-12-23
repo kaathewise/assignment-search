@@ -6,11 +6,19 @@ Search API across wealth-management **clients** and **documents**, built with Fa
 
 - **Added non-functional requirement**: Make the storage persistent across process restarts and avoid loading all documents in memory at once. Everything else is motivated, first, by simplicity of code and then by footprint size.
 - **Storage & Vector Search**: Ordinary SQLite tables (`clients`, `documents`) with a `BLOB` `embedding` column indexed via `sqlite-vector` (`FLOAT32`, 384-dim, cosine distance).
-- **Bounded Loading**: Document search runs `vector_full_scan` inside SQLite with a `limit` of 20, and client search scores and limits results directly in SQL (`LIMIT 20`).
-- **Client Matching & Ranking**: Case-insensitive full-string matching in SQL across `first_name`, `last_name`, `email`, and `description`. Lexical client matches are scored in `0.85–1.0`, intentionally ranking above fuzzy semantic document matches (cosine similarity typically `0.2–0.7`).
+- **Client Matching & Ranking**: Case-insensitive full-string matching in SQL across `first_name`, `last_name`, `email`, and `description`. Lexical client matches are scored in `0.85–1.0`, intentionally ranking above fuzzy semantic document matches (cosine similarity typically `0.2–0.7`). No hybrid/substring search for documents.
 - **ML Models (CPU-only)**:
   - `sentence-transformers/all-MiniLM-L6-v2` for semantic document embeddings.
   - `t5-small` for automatic document `summary` generation on upload.
+
+## Limitations
+
+- **Concurrency**: Database access is serialized through a single SQLite connection guarded by a `threading.Lock`, and ML inference runs synchronously on CPU inside the API process. This is suited for single-instance, low-to-moderate traffic; scaling horizontally or handling high concurrent write/upload load would require a multi-writer database (e.g., PostgreSQL with `pgvector`) and async/offloaded ML workers.
+- **Document Size (Embedding & Summarization)**:
+  - `all-MiniLM-L6-v2` has a **256-token** input limit—longer documents are truncated when generating embeddings rather than chunked.
+  - `t5-small` has a **512-token** context window and runs single-pass summarization without chunking, so very long documents may lose information or degrade in summary quality.
+- **Memory Requirements**: Preloading PyTorch (CPU), `all-MiniLM-L6-v2`, and `t5-small` at startup requires roughly **500MB of RAM** per process, with additional transient memory used during summarization. Running multiple Uvicorn workers multiplies this footprint.
+- **Search Scaling**: Document search uses `vector_full_scan` (linear scan over stored embeddings), so query latency grows linearly with document count. For larger corpus we can consider background `vector_quantize` and `vector_quantize_scan`, improving query latency, but sacrificing freshness (newly insrted documents won't be immediately searchable).
 
 ## Setup
 
@@ -146,12 +154,3 @@ Response (`200 OK`):
   }
 ]
 ```
-
-## Limitations
-
-- **Concurrency**: Database access is serialized through a single SQLite connection guarded by a `threading.Lock`, and ML inference runs synchronously on CPU inside the API process. This is suited for single-instance, low-to-moderate traffic; scaling horizontally or handling high concurrent write/upload load would require a multi-writer database (e.g., PostgreSQL with `pgvector`) and async/offloaded ML workers.
-- **Document Size (Embedding & Summarization)**:
-  - `all-MiniLM-L6-v2` has a **256-token** input limit—longer documents are truncated when generating embeddings rather than chunked.
-  - `t5-small` has a **512-token** context window and runs single-pass summarization without chunking, so very long documents may lose information or degrade in summary quality.
-- **Memory Requirements**: Preloading PyTorch (CPU), `all-MiniLM-L6-v2`, and `t5-small` at startup requires roughly **500MB of RAM** per process, with additional transient memory used during beam-search summarization. Running multiple Uvicorn workers multiplies this footprint.
-- **Search Scaling**: Document search uses `vector_full_scan` (linear scan over stored embeddings), so query latency grows linearly with document count. For larger corpus we can consider background `vector_quantize` and `vector_quantize_scan`, improving query latency, but sacrificing freshness (newly insrted documents won't be immediately searchable).
