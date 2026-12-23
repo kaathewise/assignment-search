@@ -20,9 +20,7 @@ def db(tmp_path):
         database.close()
 
 
-def test_create_client_and_exists(db: Database):
-    assert not db.client_exists("missing")
-
+def test_create_client(db: Database):
     client = db.create_client(
         ClientCreate(
             first_name="John",
@@ -31,7 +29,9 @@ def test_create_client_and_exists(db: Database):
             social_links=["https://example.com/john"],
         )
     )
-    assert db.client_exists(client.id)
+    assert client.id
+    assert client.email == "john@example.com"
+    assert client.social_links == ["https://example.com/john"]
 
 
 def test_create_document_requires_existing_client(db: Database):

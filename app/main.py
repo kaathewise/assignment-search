@@ -1,4 +1,5 @@
 import os
+import sqlite3
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Query, Request, status
@@ -45,10 +46,15 @@ def create_app(db_path: str | None = None) -> FastAPI:
     def create_document(id: str, payload: DocumentCreate, request: Request) -> Document:
         """Upload a document for a client, generating its embedding. Returns 404 if the client does not exist."""
         db: Database = request.app.state.db
-        if not db.client_exists(id):
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Client not found")
         embedding = ml.embed(f"{payload.title}\n{payload.content}")
-        return db.create_document(id, payload, embedding=embedding)
+        try:
+            return db.create_document(id, payload, embedding=embedding)
+        except sqlite3.IntegrityError as exc:
+            if exc.sqlite_errorcode == sqlite3.SQLITE_CONSTRAINT_FOREIGNKEY:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND, detail="Client not found"
+                ) from exc
+            raise
 
     @app.get("/documents/{id}/summary", response_model=DocumentSummary)
     def get_document_summary(id: str, request: Request) -> DocumentSummary:

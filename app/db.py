@@ -80,12 +80,6 @@ class Database:
             self.conn.commit()
         return client
 
-    def client_exists(self, client_id: str) -> bool:
-        """Return True if a client with client_id exists."""
-        with self._lock:
-            row = self.conn.execute("SELECT 1 FROM clients WHERE id = ?", (client_id,)).fetchone()
-        return row is not None
-
     def create_document(
         self,
         client_id: str,
