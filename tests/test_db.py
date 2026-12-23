@@ -49,7 +49,7 @@ def test_search_clients_scoring_and_order(db: Database):
         ClientCreate(first_name="Assignment", last_name="Admin", email="assignment@example.com")
     )
     substring = db.create_client(
-        ClientCreate(first_name="John", last_name="Doe", email="john@assignmentwealth.com")
+        ClientCreate(first_name="John", last_name="Doe", email="john@assignmentcorp.com")
     )
     desc_only = db.create_client(
         ClientCreate(

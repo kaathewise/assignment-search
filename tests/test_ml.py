@@ -4,7 +4,7 @@ from app import ml
 
 
 def test_embed_returns_normalized_float32_bytes():
-    raw = ml.embed("wealth management client portfolio")
+    raw = ml.embed("client account portfolio")
     assert isinstance(raw, bytes)
     assert len(raw) == ml.EMBEDDING_DIM * 4
 

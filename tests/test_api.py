@@ -19,15 +19,15 @@ def test_create_client(client: TestClient):
         json={
             "first_name": "John",
             "last_name": "Doe",
-            "email": "john.doe@assignmentwealth.com",
-            "description": "High-net-worth retirement planning client",
+            "email": "john.doe@assignmentcorp.com",
+            "description": "Enterprise account client",
             "social_links": ["https://linkedin.com/in/johndoe"],
         },
     )
     assert res.status_code == 201
     body = res.json()
     assert body["id"]
-    assert body["email"] == "john.doe@assignmentwealth.com"
+    assert body["email"] == "john.doe@assignmentcorp.com"
     assert body["social_links"] == ["https://linkedin.com/in/johndoe"]
 
 
@@ -76,7 +76,7 @@ def test_search_clients_by_email_name_and_description(client: TestClient):
         json={
             "first_name": "John",
             "last_name": "Doe",
-            "email": "john.doe@assignmentwealth.com",
+            "email": "john.doe@assignmentcorp.com",
             "description": "UK pension transfer advisor",
         },
     )
@@ -91,12 +91,12 @@ def test_search_clients_by_email_name_and_description(client: TestClient):
     )
 
     # Case-insensitive email domain match from assignment example
-    res = client.get("/search", params={"q": "AssignmentWealth"})
+    res = client.get("/search", params={"q": "AssignmentCorp"})
     assert res.status_code == 200
     hits = res.json()
     assert len(hits) == 1
     assert hits[0]["type"] == "client"
-    assert hits[0]["client"]["email"] == "john.doe@assignmentwealth.com"
+    assert hits[0]["client"]["email"] == "john.doe@assignmentcorp.com"
 
     # Full name match
     res = client.get("/search", params={"q": "john doe"})
@@ -114,7 +114,7 @@ def test_search_clients_by_email_name_and_description(client: TestClient):
 def test_search_documents_semantic_similarity(client: TestClient):
     c = client.post(
         "/clients",
-        json={"first_name": "John", "last_name": "Doe", "email": "john.doe@assignmentwealth.com"},
+        json={"first_name": "John", "last_name": "Doe", "email": "john.doe@assignmentcorp.com"},
     ).json()
 
     client.post(

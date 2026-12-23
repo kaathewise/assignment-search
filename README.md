@@ -1,6 +1,6 @@
 # Assignment Search API
 
-Search API across wealth-management **clients** and **documents**, built with FastAPI, SQLite + [`sqlite-vector`](https://github.com/sqliteai/sqlite-vector), `all-MiniLM-L6-v2` embeddings, and `t5-small` document summarization on CPU-only PyTorch.
+Search API across **clients** and **documents**, built with FastAPI, SQLite + [`sqlite-vector`](https://github.com/sqliteai/sqlite-vector), `all-MiniLM-L6-v2` embeddings, and `t5-small` document summarization on CPU-only PyTorch.
 
 ## Key Design Choices
 
@@ -66,8 +66,8 @@ curl -X POST http://localhost:8000/clients \
   -d '{
     "first_name": "John",
     "last_name": "Doe",
-    "email": "john.doe@assignmentwealth.com",
-    "description": "High-net-worth retirement planning client",
+    "email": "john.doe@assignmentcorp.com",
+    "description": "Enterprise account client",
     "social_links": ["https://linkedin.com/in/johndoe"]
   }'
 ```
@@ -78,8 +78,8 @@ Response (`201 Created`):
   "id": "b6d9f1a4-3c8e-4c9b-9b70-8a6b5f0c1d2e",
   "first_name": "John",
   "last_name": "Doe",
-  "email": "john.doe@assignmentwealth.com",
-  "description": "High-net-worth retirement planning client",
+  "email": "john.doe@assignmentcorp.com",
+  "description": "Enterprise account client",
   "social_links": ["https://linkedin.com/in/johndoe"]
 }
 ```
@@ -107,10 +107,10 @@ Response (`201 Created`):
 }
 ```
 
-### 3. Search Clients (`"AssignmentWealth"` -> `"john.doe@assignmentwealth.com"`)
+### 3. Search Clients (`"AssignmentCorp"` -> `"john.doe@assignmentcorp.com"`)
 
 ```bash
-curl "http://localhost:8000/search?q=AssignmentWealth"
+curl "http://localhost:8000/search?q=AssignmentCorp"
 ```
 
 Response (`200 OK`):
@@ -123,8 +123,8 @@ Response (`200 OK`):
       "id": "b6d9f1a4-3c8e-4c9b-9b70-8a6b5f0c1d2e",
       "first_name": "John",
       "last_name": "Doe",
-      "email": "john.doe@assignmentwealth.com",
-      "description": "High-net-worth retirement planning client",
+      "email": "john.doe@assignmentcorp.com",
+      "description": "Enterprise account client",
       "social_links": ["https://linkedin.com/in/johndoe"]
     }
   }
