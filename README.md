@@ -20,6 +20,9 @@ Search API across **clients** and **documents**, built with FastAPI, SQLite + [`
   - `t5-small` has a **512-token** input limit—longer documents are truncated to 512 tokens and summarized in a single pass without chunking, so very long documents may lose information beyond the prefix.
 - **Memory Requirements**: Preloading PyTorch (CPU), `all-MiniLM-L6-v2`, and `t5-small` at startup requires roughly **500MB of RAM** per process, with additional transient memory used during summarization. Running multiple Uvicorn workers multiplies this footprint.
 - **Search Scaling**: Document search uses `vector_full_scan` (linear scan over stored embeddings), so query latency grows linearly with document count. For larger corpus we can consider background `vector_quantize` and `vector_quantize_scan`, improving query latency, but sacrificing freshness (newly inserted documents won't be immediately searchable).
+- **Performance**:
+  - Summarization happens on-the-fly each time with no caching.
+  - Embedding is calculated even for documents that won't be eventually inserted because of a missing client.
 
 ## Setup
 
