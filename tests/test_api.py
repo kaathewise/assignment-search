@@ -39,6 +39,37 @@ def test_create_client_invalid_email(client: TestClient):
     assert res.status_code == 422
 
 
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"last_name": "Doe", "email": "john@example.com"},
+        {"first_name": "John", "email": "john@example.com"},
+        {"first_name": "John", "last_name": "Doe"},
+        {"first_name": "   ", "last_name": "Doe", "email": "john@example.com"},
+        {"first_name": "John", "last_name": "   ", "email": "john@example.com"},
+    ],
+)
+def test_create_client_validation_errors(client: TestClient, payload: dict):
+    assert client.post("/clients", json=payload).status_code == 422
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"content": "Some content"},
+        {"title": "Title"},
+        {"title": "   ", "content": "Some content"},
+        {"title": "Title", "content": "   "},
+    ],
+)
+def test_create_document_validation_errors(client: TestClient, payload: dict):
+    c = client.post(
+        "/clients",
+        json={"first_name": "Jane", "last_name": "Smith", "email": "jane@example.com"},
+    ).json()
+    assert client.post(f"/clients/{c['id']}/documents", json=payload).status_code == 422
+
+
 def test_create_document_missing_client(client: TestClient):
     res = client.post(
         "/clients/nonexistent/documents",
@@ -167,6 +198,33 @@ def test_search_documents_semantic_similarity(client: TestClient):
     doc_titles = [h["document"]["title"] for h in hits if h["type"] == "document"]
     assert "Monthly Utility Bill" in doc_titles
     assert "Portfolio Review" not in doc_titles
+
+
+def test_search_combined_clients_and_documents_ranking(client: TestClient):
+    c = client.post(
+        "/clients",
+        json={
+            "first_name": "Clara",
+            "last_name": "Vance",
+            "email": "clara@example.com",
+            "description": "Specializes in utility bill verification",
+        },
+    ).json()
+
+    client.post(
+        f"/clients/{c['id']}/documents",
+        json={
+            "title": "Monthly Utility Bill",
+            "content": "Electricity and gas utility bill for 123 Main Street, London.",
+        },
+    )
+
+    res = client.get("/search", params={"q": "utility bill"})
+    assert res.status_code == 200
+    hits = res.json()
+    types = [h["type"] for h in hits]
+    assert types == ["client", "document"]
+    assert hits[0]["score"] > hits[1]["score"]
 
 
 def test_search_documents_limit(client: TestClient):

@@ -42,7 +42,12 @@ def summarize(text: str) -> str:
     if len(cleaned) < 60:
         return cleaned
     tokenizer, model = _summarizer()
-    inputs = tokenizer(f"summarize: {cleaned}", return_tensors="pt")
+    inputs = tokenizer(
+        f"summarize: {cleaned}",
+        return_tensors="pt",
+        truncation=True,
+        max_length=512,
+    )
     with torch.inference_mode():
         output_ids = model.generate(
             **inputs,

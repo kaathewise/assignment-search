@@ -39,3 +39,22 @@ def test_summarize_long_text():
     summary = ml.summarize(text)
     assert summary
     assert len(summary) < len(text)
+
+
+def test_long_document_embed_and_summarize():
+    long_text = " ".join(
+        [
+            "This electricity and gas utility bill is issued by Thames Power Ltd for "
+            "123 Main Street, London, confirming residential service for Jane Smith."
+        ]
+        * 30
+    )
+
+    raw = ml.embed(long_text)
+    assert len(raw) == ml.EMBEDDING_DIM * 4
+    vec = np.frombuffer(raw, dtype=np.float32)
+    assert np.isclose(np.linalg.norm(vec), 1.0, atol=1e-4)
+
+    summary = ml.summarize(long_text)
+    assert summary
+    assert len(summary) < len(long_text)

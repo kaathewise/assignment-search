@@ -1,12 +1,14 @@
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, StringConstraints
+
+NonEmptyStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 
 class ClientCreate(BaseModel):
-    first_name: str = Field(min_length=1)
-    last_name: str = Field(min_length=1)
+    first_name: NonEmptyStr
+    last_name: NonEmptyStr
     email: EmailStr
     description: str | None = None
     social_links: list[str] = Field(default_factory=list)
@@ -17,8 +19,8 @@ class Client(ClientCreate):
 
 
 class DocumentCreate(BaseModel):
-    title: str = Field(min_length=1)
-    content: str = Field(min_length=1)
+    title: NonEmptyStr
+    content: NonEmptyStr
 
 
 class Document(DocumentCreate):

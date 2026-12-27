@@ -132,3 +132,40 @@ def test_search_documents_limit(db: Database):
         )
 
     assert len(db.search_documents(emb, limit=3, min_score=0.0)) == 3
+
+
+def test_persistence_across_restarts(tmp_path):
+    db_path = str(tmp_path / "persisted.db")
+    emb = _vec(1.0, 0.0, 0.0, 0.0)
+
+    db1 = Database(db_path, embedding_dim=4)
+    try:
+        created_client = db1.create_client(
+            ClientCreate(
+                first_name="John",
+                last_name="Doe",
+                email="john.doe@assignmentcorp.com",
+                description="Wealth management client",
+            )
+        )
+        created_doc = db1.create_document(
+            created_client.id,
+            DocumentCreate(title="Utility Bill", content="Proof of residential address"),
+            embedding=emb,
+        )
+    finally:
+        db1.close()
+
+    db2 = Database(db_path, embedding_dim=4)
+    try:
+        client_hits = db2.search_clients("AssignmentCorp")
+        assert len(client_hits) == 1
+        assert client_hits[0][1] == created_client
+
+        assert db2.get_document(created_doc.id) == created_doc
+
+        doc_hits = db2.search_documents(emb, min_score=0.5)
+        assert len(doc_hits) == 1
+        assert doc_hits[0][1] == created_doc
+    finally:
+        db2.close()
